@@ -1,4 +1,4 @@
-main: me.coolmagic233.kituhc.Main
-name: KitUhc
+main: me.coolmagic233.buildmatch.BuildMatch
+name: BuildMatch
 api: 1.0.0
 version: 1.0

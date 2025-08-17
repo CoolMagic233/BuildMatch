@@ -1,14 +1,11 @@
-package me.coolmagic233.kituhc.room;
+package me.coolmagic233.buildmatch.room;
 
 import cn.nukkit.Player;
 import cn.nukkit.level.Location;
 import cn.nukkit.level.ParticleEffect;
 import cn.nukkit.level.Position;
-import cn.nukkit.level.particle.Particle;
 import cn.nukkit.math.Vector2;
-import cn.nukkit.math.Vector3;
 
-import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class BorderChecker {

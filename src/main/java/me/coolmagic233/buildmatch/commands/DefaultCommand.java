@@ -1,16 +1,14 @@
-package me.coolmagic233.kituhc.commands;
+package me.coolmagic233.buildmatch.commands;
 
 import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.command.data.CommandParameter;
-import me.coolmagic233.kituhc.room.RoomManager;
-
-import java.util.Arrays;
+import me.coolmagic233.buildmatch.room.RoomManager;
 
 public class DefaultCommand extends Command {
     public DefaultCommand() {
-        super("kituhc");
+        super("buildmatch");
         this.commandParameters.clear();
         this.commandParameters.put("option",new CommandParameter[]{CommandParameter.newEnum("Option",new String[]{"join","quit"})});
     }

@@ -1,0 +1,4 @@
+quit_cmd:
+  - "tr 127.0.0.1 48002 Lobby"
+#Auto clear level files
+auto_clear: true

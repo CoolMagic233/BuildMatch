@@ -1,15 +1,14 @@
-package me.coolmagic233.kituhc.commands;
+package me.coolmagic233.buildmatch.commands;
 
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
-import me.coolmagic233.kituhc.room.RoomManager;
+import me.coolmagic233.buildmatch.room.RoomManager;
 
 import java.util.Arrays;
-import java.util.stream.Collectors;
 
 public class AdminCommand extends Command {
     public AdminCommand() {
-        super("kituhc-admin");
+        super("buildmatch-admin");
     }
 
     @Override
