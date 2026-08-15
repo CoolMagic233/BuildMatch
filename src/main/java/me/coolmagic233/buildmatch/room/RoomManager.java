@@ -18,8 +18,9 @@ import cn.nukkit.math.Vector3;
 import cn.nukkit.network.protocol.CreativeContentPacket;
 import cn.nukkit.network.protocol.types.inventory.creative.CreativeItemGroup;
 import me.coolmagic233.buildmatch.BuildMatch;
-import me.iwareq.scoreboard.Scoreboard;
-import me.iwareq.scoreboard.packet.data.DisplaySlot;
+import cn.nukkit.network.protocol.types.DisplaySlot;
+import cn.nukkit.scoreboard.scoreboard.IScoreboard;
+import cn.nukkit.scoreboard.scoreboard.Scoreboard;
 import nissining.musicplus.player.MusicPlayer;
 import oshi.driver.mac.net.NetStat;
 
@@ -53,7 +54,9 @@ public class RoomManager implements Listener {
             player.removeAllEffects();
             playerContents.put(player,player.getInventory().getContents());
             MusicPlayer.players.get(player.getName()).stopMusic = true;
-            room.getScoreBoards().put(player,new Scoreboard(GAME_TITLE, DisplaySlot.SIDEBAR, 0));
+            Scoreboard scoreboard = new Scoreboard(player.getName(), GAME_TITLE);
+            scoreboard.addViewer(player, DisplaySlot.SIDEBAR);
+            room.getScoreBoards().put(player, scoreboard);
             room.getMark().put(player,0);
             player.getInventory().clearAll();
             player.getInventory().setItem(8,Item.get(ItemID.FEATHER).setCustomName("§a退出房间"));
@@ -70,7 +73,8 @@ public class RoomManager implements Listener {
             player.getInventory().setContents(playerContents.get(player));
             playerContents.remove(player);
             player.removeAllEffects();
-            room.getScoreBoards().get(player).hide(player);
+            room.getScoreBoards().get(player).removeViewer(player, DisplaySlot.SIDEBAR);
+            room.getScoreBoards().remove(player);
             room.getActivePlayers().remove(player);
             room.getDeathPlayers().remove(player);
             MusicPlayer.players.get(player.getName()).stopMusic = true;
@@ -89,11 +93,12 @@ public class RoomManager implements Listener {
                 player.setGamemode(BuildMatch.getInstance().getServer().getDefaultGamemode());
                 player.getInventory().setContents(playerContents.get(player));
                 playerContents.remove(player);
-                player.removeAllEffects();
-                room.getScoreBoards().get(player).hide(player);
-                room.getActivePlayers().remove(player);
-                room.getDeathPlayers().remove(player);
-                for (String quitCmd : BuildMatch.getInstance().getConfig().getStringList("quit_cmd")) {
+            player.removeAllEffects();
+            room.getScoreBoards().get(player).removeViewer(player, DisplaySlot.SIDEBAR);
+            room.getScoreBoards().remove(player);
+            room.getActivePlayers().remove(player);
+            room.getDeathPlayers().remove(player);
+            for (String quitCmd : BuildMatch.getInstance().getConfig().getStringList("quit_cmd")) {
                     BuildMatch.getInstance().getServer().dispatchCommand(player,quitCmd.replace("@p",player.getName()).replace("@room",room.getLevel().getName()));
                 }
                 return;
@@ -263,16 +268,25 @@ public class RoomManager implements Listener {
         for (GameRoom room : rooms) {
             if (!inRoom(player,room)) return;
             if (room.getGameStatus() == GameStatus.GAME){
-                if (player.getLocation().getY() > room.getTemplate().getLimitY()){
+                if (player.getLocation().getY() > room.getTemplate().getEndLimitY()){
+                    System.out.println("%s %s".formatted(player.getLocation().getY(),room.getTemplate().getEndLimitY()));
                     if (!room.isBuildTime()){
-                        player.teleport(room.getFloorLocations().get(player).getFirst().setY(room.getTemplate().getLimitY() - 5));
+                        player.teleport(room.getFloorLocations().get(player).getFirst().setY(room.getTemplate().getEndLimitY() - 5));
                         player.sendMessage("你不能飞得太高!");
                         return;
                     }
                     player.teleport(room.getStartLocations().get(player));
                     player.sendMessage("你不能飞得太高!");
                 }
-
+                if (player.getLocation().getY() < room.getTemplate().getStartLimitY()){
+                    if (!room.isBuildTime()){
+                        player.teleport(room.getFloorLocations().get(player).getFirst().setY(room.getTemplate().getStartLimitY() + 5));
+                        player.sendMessage("你不能飞得太低!");
+                        return;
+                    }
+                    player.teleport(room.getStartLocations().get(player));
+                    player.sendMessage("你不能飞得太低!");
+                }
                 if (room.isBuildTime()){
                     double minX = Math.min(room.getFloorLocations().get(player).getFirst().getX(),room.getFloorLocations().get(player).getSecond().getX());
                     double minZ = Math.min(room.getFloorLocations().get(player).getFirst().getZ(),room.getFloorLocations().get(player).getSecond().getZ());

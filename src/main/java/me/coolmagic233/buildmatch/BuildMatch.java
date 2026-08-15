@@ -1,6 +1,7 @@
 package me.coolmagic233.buildmatch;
 
 import cn.nukkit.Player;
+import cn.nukkit.command.CommandSender;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Position;
 import cn.nukkit.plugin.PluginBase;
@@ -65,14 +66,15 @@ public class BuildMatch extends PluginBase {
                         throw new RuntimeException("The world files for "+level+" were not found");
                     }
                     int maxPlayerSize = config.getInt("maxPlayerSize");
-                    int limitY = config.getInt("limitY");
+                    int startLimitY = config.getInt("startLimitY");
+                    int endLimitY = config.getInt("endLimitY");
                     Position waitPos = parsePosition(config.getString("waitPos"));
                     List<String> floorPosStringList = config.getStringList("floorPos");
                     List<String> startPosStringList = config.getStringList("startPos");
                     List<String> themes = config.getStringList("themes");
                     List<PairPosition> floorPos = floorPosStringList.stream().map(this::parsePairPosition).toList();
                     List<Position> startPos = startPosStringList.stream().map(this::parsePosition).toList();
-                    templates.put(file.getName(),new Template(file.getName(),level,floorPos,startPos,themes,maxPlayerSize,waitPos,limitY));
+                    templates.put(file.getName(),new Template(file.getName(),level,floorPos,startPos,themes,maxPlayerSize,waitPos,startLimitY,endLimitY));
                     getLogger().info("Room template " + file.getName() + " has loaded.");
                 } catch (Exception e){
                     getLogger().error(e.getMessage(),e);
@@ -245,6 +247,32 @@ public class BuildMatch extends PluginBase {
             }
         }
        return dir.delete();
+    }
+
+    public static void executeCommands(String configKey, Map<String, String> placeholders, Player player){
+        Config config = getInstance().getConfig();
+        Object raw = config.get(configKey);
+        if (!(raw instanceof List<?> list)) return;
+        for (Object item : list){
+            if (!(item instanceof Map<?,?> map)) continue;
+            Object cmdObj = map.get("cmd");
+            Object typeObj = map.get("type");
+            String cmd = cmdObj != null ? cmdObj.toString() : "";
+            String type = typeObj != null ? typeObj.toString() : "console";
+            if (cmd.isEmpty()) continue;
+            for (Map.Entry<String, String> ph : placeholders.entrySet()){
+                cmd = cmd.replace(ph.getKey(), ph.getValue());
+            }
+            if (type.equals("player") && player != null){
+                getInstance().dispatchCommand(player, cmd);
+            } else {
+                getInstance().dispatchCommand(getInstance().getServer().getConsoleSender(), cmd);
+            }
+        }
+    }
+
+    public void dispatchCommand(CommandSender commandSender, String cmd){
+        getServer().dispatchCommand(commandSender, cmd);
     }
 
 }

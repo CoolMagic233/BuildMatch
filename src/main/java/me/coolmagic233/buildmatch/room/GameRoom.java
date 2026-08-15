@@ -10,7 +10,7 @@ import cn.nukkit.level.Sound;
 import lombok.Data;
 import me.coolmagic233.buildmatch.BuildMatch;
 import me.coolmagic233.buildmatch.utils.PairPosition;
-import me.iwareq.scoreboard.Scoreboard;
+import cn.nukkit.scoreboard.scoreboard.IScoreboard;
 import nissining.musicplus.player.MusicPlayer;
 
 import java.io.File;
@@ -28,7 +28,7 @@ public class GameRoom {
     private Map<Player,Position> buildLocations = new HashMap<>();
     private Map<Player,Position> startLocations = new HashMap<>();
     private Map<Player, PairPosition> floorLocations = new HashMap<>();
-    private Map<Player,Scoreboard> scoreBoards = new HashMap<>();
+    private Map<Player,IScoreboard> scoreBoards = new HashMap<>();
     private Map<Player,Integer> mark = new HashMap<>();
     private Map<Player,Integer> markDisplay = new HashMap<>();
     private GameStatus gameStatus = GameStatus.INIT;
@@ -74,35 +74,34 @@ public class GameRoom {
         BuildMatch.getInstance().getExecutor().execute(()->{
             while (gameLoop){
                 try {
-                    for (Map.Entry<Player, Scoreboard> entry : getScoreBoards().entrySet()) {
+                    if (getLevel() != null) getLevel().setTime(Level.TIME_DAY);
+                    for (Map.Entry<Player, IScoreboard> entry : getScoreBoards().entrySet()) {
                         Player player = entry.getKey();
-                        Scoreboard scoreboard = entry.getValue();
-                        scoreboard.refresh();
-                        scoreboard.setHandler(pl -> {
-                            if (getGameStatus() == GameStatus.WAIT){
-                                scoreboard.addLine("等待开始...");
+                        IScoreboard scoreboard = entry.getValue();
+                        List<String> lines = new ArrayList<>();
+                        if (getGameStatus() == GameStatus.WAIT){
+                            lines.add("等待开始...");
+                        }
+                        if (getGameStatus() == GameStatus.GAME){
+                            if (isBuildTime()){
+                                lines.add("时间: " + (BUILD_TIME - time) + "s");
+                                lines.add("主题: " + getTheme());
+                                lines.add("队伍: " + getAllPlayers().size());
+                                lines.add("队友: " + player.getName());
+                                lines.add("§7丢弃方块即可切换地板材质");
+                                lines.add("模式: 单人");
+                                lines.add("www.colorpixel.top");
+                            }else {
+                                lines.add(" ");
+                                lines.add("主题: " + getTheme());
+                                lines.add(" ");
+                                lines.add("投票: " + getMarkDisplay().get(player));
+                                lines.add(" ");
+                                lines.add("模式: 单人");
+                                lines.add("www.colorpixel.top");
                             }
-                            if (getGameStatus() == GameStatus.GAME){
-                                if (isBuildTime()){
-                                    scoreboard.addLine("时间: " + (BUILD_TIME - time) + "s");
-                                    scoreboard.addLine("主题: " + getTheme());
-                                    scoreboard.addLine("队伍: " + getAllPlayers().size());
-                                    scoreboard.addLine("队友: " + pl.getName());
-                                    scoreboard.addLine("§7丢弃方块即可切换地板材质");
-                                    scoreboard.addLine( "模式: 单人");
-                                    scoreboard.addLine( "www.colorpixel.top");
-                                }else {
-                                    scoreboard.addLine(" ");
-                                    scoreboard.addLine("主题: " + getTheme());
-                                    scoreboard.addLine(" ");
-                                    scoreboard.addLine("投票: " + getMarkDisplay().get(pl));
-                                    scoreboard.addLine(" ");
-                                    scoreboard.addLine( "模式: 单人");
-                                    scoreboard.addLine( "www.colorpixel.top");
-                                }
-                            }
-                        });
-                        scoreboard.show(player);
+                        }
+                        scoreboard.setLines(lines);
                     }
 
                     if (gameStatus == GameStatus.WAIT){
@@ -163,13 +162,15 @@ public class GameRoom {
                                     markDisplay.clear();
                                     for (Player p : getAllPlayers()) {
                                         markDisplay.put(p,0);
-                                        p.teleport(getFloorLocations().get(player).getFirst().setY(template.getLimitY() - 5));
+                                        p.teleport(getFloorLocations().get(player).getFirst().setY(template.getEndLimitY() - 5));
                                         p.getInventory().clearAll();
-                                        p.getInventory().setItem(0,Item.get(159,14));
-                                        p.getInventory().setItem(1,Item.get(159,1));
-                                        p.getInventory().setItem(2,Item.get(159,4));
-                                        p.getInventory().setItem(3,Item.get(159,5));
-                                        p.getInventory().setItem(4,Item.get(159,13));
+                                       if (!player.equals(p)){
+                                           p.getInventory().setItem(0,Item.get(159,14).setCustomName("§41"));
+                                           p.getInventory().setItem(1,Item.get(159,1).setCustomName("§c3"));
+                                           p.getInventory().setItem(2,Item.get(159,4).setCustomName("§e5"));
+                                           p.getInventory().setItem(3,Item.get(159,5).setCustomName("§68"));
+                                           p.getInventory().setItem(4,Item.get(159,13).setCustomName("§a10"));
+                                       }
                                     }
                                     getBuildLocations().remove(player);
                                 }else {
@@ -200,7 +201,7 @@ public class GameRoom {
 
                         if (getAllPlayers().size() <= 1 || getActivePlayers().size() == 1){
                             if (getAllPlayers().size() == 1){
-                                sendMessage("恭喜"+ getActivePlayers().getFirst().getName() + "夺冠!");
+                                sendMessage("恭喜"+ getActivePlayers().get(0).getName() + "夺冠!");
                             }
                             setGameStatus(GameStatus.SETTLEMENT);
                             time = 5;
@@ -223,6 +224,7 @@ public class GameRoom {
                         if (time < 0) {
                             for (Player player : getAllPlayers()) {
                                 if (player.getLevel().getName().equals(levelName)){
+                                    BuildMatch.executeCommands("end_cmd",Map.of("%player%",player.getName()),player);
                                     RoomManager.quit(player,this);
                                 }
                             }

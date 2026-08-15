@@ -21,9 +21,11 @@ public class Template {
 
     private Position waitPos;
 
-    private int limitY;
+    private int startLimitY;
 
-    public Template(String name, String levelName, List<PairPosition> floorPositions, List<Position> startPositions, List<String> themes, int maxPlayerSize, Position waitPos, int limitY) {
+    private int endLimitY;
+
+    public Template(String name, String levelName, List<PairPosition> floorPositions, List<Position> startPositions, List<String> themes, int maxPlayerSize, Position waitPos, int startLimitY, int endLimitY) {
         this.name = name;
         this.levelName = levelName;
         this.floorPositions = floorPositions;
@@ -31,7 +33,8 @@ public class Template {
         this.themes = themes;
         this.maxPlayerSize = maxPlayerSize;
         this.waitPos = waitPos;
-        this.limitY = limitY;
+        this.startLimitY = startLimitY;
+        this.endLimitY = endLimitY;
     }
 }
 
